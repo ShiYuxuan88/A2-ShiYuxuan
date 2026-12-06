@@ -28,6 +28,10 @@ public final class AssignmentTwo {
         // Part 5: Run ride and show cycles.
         section(5, "Cycle capacity and operating rules");
         demonstrateCycles();
+
+        // Part 6: Register attractions and report seats and unique visitors.
+        section(6, "Park registry and attendance");
+        demonstratePark();
     }
 
     private static void demonstratePeople() {
@@ -125,6 +129,35 @@ public final class AssignmentTwo {
         show.runCycle();
         show.runCycle();
         reportCycleState(show, "after the empty performance");
+    }
+
+    private static void demonstratePark() {
+        ThemePark park = new ThemePark();
+        Staff operator = new Staff(60, "Taylor James", 36, "Attraction operator");
+        Attraction ride = new Ride("R60", "Summit Tram", 2);
+        Attraction show = new Show("S60", "Forest Stage", 4);
+        Attraction quietRide = new Ride("R61", "Garden Carousel", 3);
+
+        park.register(ride);
+        park.register(show);
+        park.register(quietRide);
+        park.register(new Show("R60", "Duplicate ID example", 3));
+        park.findAttraction("R60");
+        park.findAttraction("R99");
+
+        Visitor casey = new Visitor(601, "Casey Lin", 25);
+        ride.assignOperator(operator);
+        ride.joinLine(casey);
+        ride.runCycle();
+        ride.joinLine(casey);
+        ride.runCycle();
+
+        show.assignOperator(operator);
+        show.joinLine(new Visitor(601, "Casey Lin", 25));
+        show.joinLine(new Visitor(602, "Ren Lopez", 29, "Annual pass"));
+        show.runCycle();
+
+        park.reportAttendance();
     }
 
     private static void reportCycleState(Attraction attraction, String phase) {
