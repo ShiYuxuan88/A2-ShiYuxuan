@@ -9,6 +9,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /** Registers attractions by ID and combines their attendance reports. */
 public final class ThemePark {
@@ -97,7 +98,23 @@ public final class ThemePark {
             System.out.println("Park: all attraction tasks finished.");
             return getConcurrentSeatTotal();
         } finally {
-            pool.shutdownNow();
+            stopWorkers(pool);
+        }
+    }
+
+    private static void stopWorkers(ExecutorService pool) {
+        pool.shutdownNow();
+        boolean interrupted = false;
+        // Keep the registry locked until workers stop, so a retry cannot reset a live tally.
+        while (!pool.isTerminated()) {
+            try {
+                pool.awaitTermination(1, TimeUnit.DAYS);
+            } catch (InterruptedException error) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
