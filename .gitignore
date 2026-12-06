@@ -1,0 +1,6 @@
+out/
+*.class
+park-data/
+.idea/
+*.iml
+.vscode/
