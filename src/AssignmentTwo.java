@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 /** Runs the scripted one-day theme park demonstration. */
 public final class AssignmentTwo {
@@ -39,6 +40,10 @@ public final class AssignmentTwo {
         // Part 7: Back up and restore the park, including recoverable file errors.
         section(7, "Backup, restore and recovery");
         demonstrateBackup();
+
+        // Part 8: Operate attractions together and verify the shared count.
+        section(8, "Concurrent attraction cycles");
+        demonstrateConcurrency();
     }
 
     private static void demonstratePeople() {
@@ -246,6 +251,39 @@ public final class AssignmentTwo {
             actual.displayHistory();
         }
         System.out.println(scenario + ": full state match = " + allMatch);
+    }
+
+    private static void demonstrateConcurrency() {
+        ThemePark park = new ThemePark();
+        Attraction ride = new Ride("R80", "Dune Runner", 2);
+        Attraction show = new Show("S80", "Night Garden", 3);
+        park.register(ride);
+        park.register(show);
+        ride.assignOperator(new Staff(80, "Priya Shah", 38, "Ride operator"));
+        show.assignOperator(new Staff(81, "Maya Chen", 27, "Show operator"));
+
+        ride.joinLine(new Visitor(801, "Ana García", 22));
+        ride.joinLine(new Visitor(802, "Casey Lin", 25));
+        ride.joinLine(new Visitor(803, "Kai Wu", 26));
+        ride.joinLine(new Visitor(804, "Harper Ray", 31));
+        ride.joinLine(new Visitor(805, "Ari Chen", 14));
+        show.joinLine(new Visitor(801, "Ana García", 22));
+        show.joinLine(new Visitor(806, "Luca Reed", 17));
+        show.joinLine(new Visitor(807, "Mina Yang", 33));
+        show.joinLine(new Visitor(808, "Noah Kim", 28));
+
+        try {
+            long sharedTotal = park.runConcurrently(3);
+            long historyTotal = park.getTotalSeatCount();
+            System.out.println("Concurrent tally: " + sharedTotal + " seats, expected 9, history sum "
+                    + historyTotal + ", match = " + (sharedTotal == 9 && sharedTotal == historyTotal));
+            park.reportAttendance();
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            System.out.println("Concurrent run interrupted.");
+        } catch (ExecutionException error) {
+            System.out.println("Concurrent run failed: " + error.getCause());
+        }
     }
 
     private static void reportCycleState(Attraction attraction, String phase) {

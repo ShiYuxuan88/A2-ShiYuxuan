@@ -5,10 +5,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /** Registers attractions by ID and combines their attendance reports. */
 public final class ThemePark {
     private final Map<String, Attraction> attractions = new LinkedHashMap<>();
+    private final SeatTally concurrentSeats = new SeatTally();
 
     /** Registers a new ID and keeps the existing attraction if the ID is taken. */
     public synchronized boolean register(Attraction attraction) {
@@ -61,5 +66,70 @@ public final class ThemePark {
         }
         System.out.println("Park: total seats = " + getTotalSeatCount()
                 + ", distinct visitors = " + getDistinctVisitorCount());
+    }
+
+    /**
+     * Runs one task per attraction and waits for every task. The run owns cycle
+     * scheduling for the registered attractions until it returns.
+     */
+    public synchronized long runConcurrently(int cyclesPerAttraction)
+            throws InterruptedException, ExecutionException {
+        if (cyclesPerAttraction <= 0) {
+            throw new IllegalArgumentException("Cycles per attraction must be positive.");
+        }
+
+        List<Attraction> scheduled = getAttractions();
+        concurrentSeats.reset(getTotalSeatCount());
+        if (scheduled.isEmpty()) {
+            System.out.println("Park: no attractions to schedule.");
+            return 0;
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, scheduled.size()));
+        try {
+            List<Future<?>> tasks = new ArrayList<>();
+            for (Attraction attraction : scheduled) {
+                tasks.add(pool.submit(() -> runCycles(attraction, cyclesPerAttraction)));
+            }
+            for (Future<?> task : tasks) {
+                task.get();
+            }
+            System.out.println("Park: all attraction tasks finished.");
+            return getConcurrentSeatTotal();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    /** Returns the running seat total during or after the latest concurrent run. */
+    public long getConcurrentSeatTotal() {
+        return concurrentSeats.get();
+    }
+
+    private void runCycles(Attraction attraction, int cycles) {
+        String task = Thread.currentThread().getName() + " " + attraction.getId();
+        System.out.println(task + ": started.");
+        for (int cycle = 0; cycle < cycles && !Thread.currentThread().isInterrupted(); cycle++) {
+            int seats = attraction.runCycle();
+            concurrentSeats.add(seats);
+        }
+        System.out.println(task + ": finished.");
+    }
+
+    /** A separate lock serializes updates without locking the park or another attraction. */
+    private static final class SeatTally {
+        private long seats;
+
+        synchronized void reset(long start) {
+            seats = start;
+        }
+
+        synchronized void add(int additionalSeats) {
+            seats += additionalSeats;
+        }
+
+        synchronized long get() {
+            return seats;
+        }
     }
 }
