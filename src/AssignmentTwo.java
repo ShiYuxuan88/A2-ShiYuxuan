@@ -12,6 +12,22 @@ public final class AssignmentTwo {
         // Part 1: Model the park's people.
         section(1, "Park people and age ordering");
         demonstratePeople();
+
+        // Part 2: Model attractions and inspectable facilities.
+        section(2, "Attractions and safety inspections");
+        demonstrateAttractions();
+
+        // Part 3: Serve the waiting line in arrival order.
+        section(3, "First-in, first-out waiting line");
+        demonstrateQueue();
+
+        // Part 4: Record visits and show two sorted views.
+        section(4, "Visit history and ordering");
+        demonstrateHistory();
+
+        // Part 5: Run ride and show cycles.
+        section(5, "Cycle capacity and operating rules");
+        demonstrateCycles();
     }
 
     private static void demonstratePeople() {
@@ -29,6 +45,92 @@ public final class AssignmentTwo {
         } catch (IllegalArgumentException error) {
             System.out.println("Rejected visitor: " + error.getMessage());
         }
+    }
+
+    private static void demonstrateAttractions() {
+        Staff inspector = new Staff(20, "Avery Singh", 41, "Safety inspector");
+        Ride ride = new Ride("R20", "River Rapids", 4);
+        Show show = new Show("S20", "Lantern Stage", 12);
+        Toilet toilet = new Toilet("East Gate Toilets");
+        System.out.println(ride);
+        System.out.println(show);
+        System.out.println(toilet.getName() + " open = " + toilet.isOpen());
+        ride.assignOperator(inspector);
+        ride.removeOperator();
+        inspector.performInspection(ride, InspectionOutcome.PASSED);
+        inspector.performInspection(toilet, InspectionOutcome.FOLLOW_UP_REQUIRED);
+        System.out.println(ride.getName() + " last inspection = " + ride.getLastInspection());
+        System.out.println(toilet.getName() + " last inspection = " + toilet.getLastInspection());
+        toilet.beginInspection();
+        toilet.use();
+        toilet.finishInspection(InspectionOutcome.PASSED);
+        toilet.use();
+    }
+
+    private static void demonstrateQueue() {
+        Attraction ride = new Ride("R30", "Cedar Coaster", 2);
+        Visitor first = new Visitor(303, "Nina Lee", 22);
+        ride.joinLine(first);
+        ride.joinLine(new Visitor(301, "Reese Hall", 30));
+        ride.joinLine(new Visitor(302, "Kai Wu", 19));
+        ride.joinLine(first);
+        ride.displayWaitingLine();
+        ride.takeNextVisitor();
+        ride.displayWaitingLine();
+        ride.takeNextVisitor();
+        ride.takeNextVisitor();
+        ride.takeNextVisitor();
+    }
+
+    private static void demonstrateHistory() {
+        Attraction show = new Show("S40", "Cloud Theatre", 8);
+        Visitor annual = new Visitor(403, "Alex Chen", 31, "Annual pass");
+        Visitor day = new Visitor(401, "Alex Chen", 19);
+        show.recordVisit(day);
+        show.recordVisit(new Visitor(402, "Jamie Park", 24));
+        show.recordVisit(annual);
+        show.recordVisit(annual);
+        show.hasServed(new Visitor(403, "Alex Chen", 31));
+        show.hasServed(new Visitor(499, "Morgan Lee", 34));
+        show.reportVisitCount();
+        show.displayHistory();
+        show.displayHistoryByAge();
+        show.displayHistoryByNameThenPass();
+    }
+
+    private static void demonstrateCycles() {
+        Staff operator = new Staff(50, "Jordan Bell", 33, "Attraction operator");
+        Ride ride = new Ride("R50", "Sky Wheel", 2);
+        Show show = new Show("S50", "Harbour Lights", 3);
+        ride.joinLine(new Visitor(501, "Robin Ma", 28));
+        ride.joinLine(new Visitor(502, "Billie Chan", 21));
+        ride.joinLine(new Visitor(503, "Harper Ray", 35));
+
+        reportCycleState(ride, "before");
+        ride.runCycle();
+        ride.assignOperator(operator);
+        ride.beginInspection();
+        ride.runCycle();
+        ride.finishInspection(InspectionOutcome.PASSED);
+        ride.runCycle();
+        reportCycleState(ride, "after first dispatch");
+        ride.runCycle();
+        ride.runCycle();
+        reportCycleState(ride, "after final dispatch");
+
+        show.runCycle();
+        show.assignOperator(operator);
+        show.joinLine(new Visitor(504, "Casey Lin", 30));
+        reportCycleState(show, "before");
+        show.runCycle();
+        show.runCycle();
+        reportCycleState(show, "after the empty performance");
+    }
+
+    private static void reportCycleState(Attraction attraction, String phase) {
+        System.out.println(attraction.getName() + " " + phase + ": cycles=" + attraction.getCycleCount());
+        attraction.displayWaitingLine();
+        attraction.displayHistory();
     }
 
     private static void section(int number, String title) {
