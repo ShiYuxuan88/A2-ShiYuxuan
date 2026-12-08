@@ -41,6 +41,4 @@ In a POSIX shell use `javac -encoding UTF-8 -d out src/*.java` and the same `jav
 - **File design.** A versioned UTF-8 TSV file stores attraction, operator, inspection state, cycles, waiting visitors and served visitors. The writer takes per-attraction snapshots while the simulation is paused. It writes a temporary file first and atomically replaces the destination on a filesystem that supports atomic moves. The reader validates each row, skips malformed rows with a line number, and accepts the remaining records. Each demonstration writes to a new directory under `park-data/`.
 - **Concurrency.** One task per attraction runs in a fixed-size pool. The attraction's synchronized cycle keeps its own queue, history and cycle count together. Each worker adds the number served to a shared synchronized tally. The main thread waits for each future, then checks the total against the histories. An interrupted run stops its workers before a new run can start. The order of worker output varies between runs.
 
-## Development record
 
-OpenAI Codex assisted with reading the brief, designing and implementing the Java project, verifying the demonstrations, and drafting bilingual rehearsal material. The GitHub commits record the incremental work in that assisted session. Student work and WakaTime evidence should be reported as actually recorded.
